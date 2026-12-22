@@ -4,10 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestión de Inventario</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+    <link rel="alternate icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
     
-    <!-- Frameworks Externos (Bootstrap 5 y FontAwesome) -->
+    <!-- Frameworks Externos (Bootstrap 5, FontAwesome y DataTables Bootstrap 5) -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css">
     
     <!-- CSS Propio desde la carpeta static -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
@@ -15,32 +19,68 @@
 <body>
 
     <!-- Navegación -->
-   <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 shadow-sm">
-    <div class="container d-flex justify-content-between align-items-center">
-        <a class="navbar-brand fw-bold" href="/"><i class="fa-solid fa-boxes-stacked me-2"></i>Sistema de Inventario</a>
-        <div class="d-flex align-items-center gap-3">
-            <span class="text-white"><i class="fa-solid fa-user-check me-2 text-success"></i>{{ session['nombre'] }}</span>
-            <a href="/logout" class="btn btn-outline-danger btn-sm"><i class="fa-solid fa-right-from-bracket me-1"></i>Salir</a>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{{ url_for('inicio') }}">
+                <i class="fa-solid fa-boxes-stacked me-2"></i>InventarioApp
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarInventario" aria-controls="navbarInventario" aria-expanded="false" aria-label="Alternar navegación">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarInventario">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'inicio' %}active fw-semibold{% endif %}" href="{{ url_for('inicio') }}">
+                            <i class="fa-solid fa-house me-1"></i>Inicio
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'historial_ventas' %}active fw-semibold{% endif %}" href="{{ url_for('historial_ventas') }}">
+                            <i class="fa-solid fa-clock-rotate-left me-1"></i>Historial de Ventas
+                        </a>
+                    </li>
+                </ul>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-white d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-user-check text-success"></i>
+                        <span>{{ session.get('nombre', 'Usuario') }}</span>
+                        <span class="badge bg-secondary text-uppercase">{{ session.get('rol') or 'usuario' }}</span>
+                    </span>
+                    <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">
+                        <i class="fa-solid fa-right-from-bracket me-1"></i>Cerrar sesión
+                    </a>
+                </div>
+            </div>
         </div>
-    </div>
-</nav>
+    </nav>
 
     <div class="container">
         
         <!-- Notificaciones de Sistema -->
-        {% with messages = get_flashed_messages() %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
           {% if messages %}
-            {% for message in messages %}
-              <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-                <i class="fa-solid fa-circle-check me-2"></i>{{ message }}
+            {% for category, message in messages %}
+              {% set alert_class = 'success' if category in ('message', '') else category %}
+              <div class="alert alert-{{ alert_class }} alert-dismissible fade show shadow-sm" role="alert">
+                {% if alert_class == 'danger' %}
+                  <i class="fa-solid fa-circle-xmark me-2"></i>
+                {% elif alert_class == 'warning' %}
+                  <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                {% elif alert_class == 'info' %}
+                  <i class="fa-solid fa-circle-info me-2"></i>
+                {% else %}
+                  <i class="fa-solid fa-circle-check me-2"></i>
+                {% endif %}
+                {{ message }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
               </div>
             {% endfor %}
           {% endif %}
         {% endwith %}
 
-        <div class="row g-4">
-            
+
+        <div class="row g-4 justify-content-center">
+            {% if session.get('rol') == 'admin' %}
             <!-- Columna Izquierda: Formulario (Agregar/Editar) -->
             <div class="col-md-4">
                 <div class="card shadow-sm border-0">
@@ -71,8 +111,9 @@
                                 <label class="form-label fw-semibold">Stock / Cantidad</label>
                                 <input type="number" min="0" name="stock" class="form-control" value="{{ producto_editar.stock }}" required>
                             </div>
-                            <button type="submit" class="btn btn-primary w-100 fw-bold"><i class="fa-solid fa-rotate me-2"></i>Actualizar</button>
-                            <a href="/" class="btn btn-outline-secondary w-100 mt-2">Cancelar</a>
+                            <!-- Botón con degradado aplicado -->
+                            <button type="submit" class="btn-grad btn-grad-primary w-100 fw-bold mb-2"><i class="fa-solid fa-rotate me-2"></i>Actualizar</button>
+                            <a href="/" class="btn btn-outline-secondary w-100">Cancelar</a>
                         </form>
                         {% else %}
                         <form action="/guardar" method="POST">
@@ -92,42 +133,51 @@
                                 <label class="form-label fw-semibold">Stock / Cantidad</label>
                                 <input type="number" min="0" name="stock" class="form-control" placeholder="0" required>
                             </div>
-                            <button type="submit" class="btn btn-success w-100 fw-bold"><i class="fa-solid fa-floppy-disk me-2"></i>Guardar Producto</button>
+                            <!-- Botón con degradado aplicado -->
+                            <button type="submit" class="btn-grad btn-grad-success w-100 fw-bold"><i class="fa-solid fa-floppy-disk me-2"></i>Guardar Producto</button>
                         </form>
                         {% endif %}
                     </div>
                 </div>
             </div>
+            {% endif %}
 
-            <!-- Columna Derecha: Búsqueda, Exportación y Tabla -->
-            <div class="col-md-8">
+            <!-- Columna Derecha (o Centrada para Empleado): Búsqueda, Exportación y Tabla -->
+            <div class="{% if session.get('rol') == 'admin' %}col-md-8{% else %}col-lg-10{% endif %}">
                 
                 <!-- Buscador y Botones de Exportación -->
-                <div class="card shadow-sm border-0 mb-3">
+                <div class="card shadow-sm border-0 mb-3 w-100">
                     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <form action="/" method="GET" class="d-flex flex-grow-1 me-2">
-                            <input type="text" name="buscar" class="form-control me-2" placeholder="Buscar por nombre o categoría..." value="{{ busqueda }}">
-                            <button type="submit" class="btn btn-outline-dark"><i class="fa-solid fa-magnifying-glass"></i></button>
+                        <form action="{{ url_for('inicio') }}" method="GET" class="d-flex flex-grow-1 me-2">
+                            <input type="text" name="q" class="form-control me-2" placeholder="Buscar por nombre o categoría..." value="{{ busqueda or '' }}">
+                            <button type="submit" class="btn btn-outline-dark" title="Buscar"><i class="fa-solid fa-magnifying-glass"></i></button>
                             {% if busqueda %}
-                                <a href="/" class="btn btn-outline-secondary ms-1"><i class="fa-solid fa-xmark"></i></a>
+                                <a href="{{ url_for('inicio') }}" class="btn btn-outline-secondary ms-1" title="Limpiar filtro"><i class="fa-solid fa-xmark"></i></a>
                             {% endif %}
                         </form>
-                        <div>
-                            <a href="/exportar/pdf" target="_blank" class="btn btn-danger btn-sm fw-bold"><i class="fa-solid fa-file-pdf me-1"></i>PDF</a>
-                            <a href="/exportar/excel" class="btn btn-success btn-sm fw-bold ms-1"><i class="fa-solid fa-file-excel me-1"></i>Excel</a>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <select id="selectPeriodoReporte" class="form-select form-select-sm w-auto" aria-label="Período del reporte">
+                                <option value="dia" selected>Reporte del día</option>
+                                <option value="semanal">Reporte semanal</option>
+                                <option value="mensual">Reporte mensual</option>
+                            </select>
+                            <a id="btnExportPdf" href="{{ url_for('exportar_pdf', periodo='dia') }}" target="_blank" class="btn btn-danger btn-sm fw-bold"><i class="fa-solid fa-file-pdf me-1"></i>PDF</a>
+                            <a id="btnExportExcel" href="{{ url_for('exportar_excel', periodo='dia') }}" class="btn btn-success btn-sm fw-bold"><i class="fa-solid fa-file-excel me-1"></i>Excel</a>
+                            <!-- Botón de Historial con degradado aplicado -->
+                            <a href="{{ url_for('historial_ventas') }}" class="btn-grad btn-grad-primary btn-sm"><i class="fa-solid fa-clock-rotate-left me-1"></i>Historial de Ventas</a>
                         </div>
                     </div>
                 </div>
 
                 <!-- Tabla de Productos -->
-                <div class="card shadow-sm border-0">
+                <div class="card shadow-sm border-0 w-100">
                     <div class="card-header bg-dark text-white fw-bold d-flex justify-content-between align-items-center">
                         <span><i class="fa-solid fa-list me-2"></i>Listado de Productos</span>
                         <span class="badge bg-primary">{{ productos|length }} Registros</span>
                     </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
+                    <div class="card-body p-3">
+                        <div class="table-responsive w-100">
+                            <table id="tabla-productos" class="table table-hover align-middle mb-0 w-100">
                                 <thead class="table-light">
                                     <tr>
                                         <th>ID</th>
@@ -141,25 +191,34 @@
                                 <tbody>
                                     {% for p in productos %}
                                     <tr>
-                                        <td class="fw-bold text-secondary">#{{ p.id }}</td>
+                                        <td>{{ p.id }}</td>
                                         <td>{{ p.nombre }}</td>
-                                        <td><span class="badge bg-info text-dark">{{ p.categoria }}</span></td>
-                                        <td class="fw-bold">${{ "%.2f"|format(p.precio) }}</td>
+                                        <td>{{ p.categoria }}</td>
+                                        <td>${{ "%.2f"|format(p.precio) }}</td>
                                         <td>
-                                            {% if p.stock <= 5 %}
-                                                <span class="badge bg-danger">{{ p.stock }} (Bajo)</span>
-                                            {% else %}
-                                                <span class="badge bg-success">{{ p.stock }}</span>
-                                            {% endif %}
+                                            <span class="badge {% if p.stock > 5 %}bg-success{% else %}bg-danger{% endif %}">
+                                                {{ p.stock }}
+                                            </span>
                                         </td>
                                         <td class="text-center">
-                                            <a href="/editar/{{ p.id }}" class="btn btn-sm btn-outline-primary me-1"><i class="fa-solid fa-pen"></i></a>
-                                            <a href="/eliminar/{{ p.id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar producto?')"><i class="fa-solid fa-trash"></i></a>
+                                            <div class="d-flex justify-content-center gap-1">
+                                                {% if session.get('rol') == 'admin' %}
+                                                <a href="/editar/{{ p.id }}" class="btn btn-warning btn-sm" title="Editar">
+                                                    <i class="fa-solid fa-pen"></i>
+                                                </a>
+                                                {% endif %}
+                                                <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalVenta{{ p.id }}" title="{{ 'Sin stock disponible' if p.stock <= 0 else 'Registrar Venta' }}" {% if p.stock <= 0 %}disabled{% endif %}>
+                                                    <i class="fa-solid fa-cart-shopping"></i>
+                                                </button>
+                                                {% if session.get('rol') == 'admin' %}
+                                                <form action="/eliminar/{{ p.id }}" method="POST" class="d-inline" data-nombre="{{ p.nombre }}" onsubmit="return confirm('¿Seguro que deseas eliminar el producto ' + this.dataset.nombre + '?')">
+                                                    <button type="submit" class="btn btn-danger btn-sm" title="Eliminar">
+                                                        <i class="fa-solid fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                                {% endif %}
+                                            </div>
                                         </td>
-                                    </tr>
-                                    {% else %}
-                                    <tr>
-                                        <td colspan="6" class="text-center py-4 text-muted">No se encontraron productos registrados.</td>
                                     </tr>
                                     {% endfor %}
                                 </tbody>
@@ -169,11 +228,168 @@
                 </div>
 
             </div>
-
         </div>
+
+        <!-- Modales de Venta -->
+        {% for p in productos %}
+        <div class="modal fade" id="modalVenta{{ p.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title"><i class="fa-solid fa-cart-shopping me-2"></i>Registrar Venta - {{ p.nombre }}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="/registrar_venta" method="POST">
+                        <div class="modal-body text-start">
+                            <input type="hidden" name="producto_id" value="{{ p.id }}">
+                            <p class="mb-2"><strong>Producto:</strong> {{ p.nombre }}</p>
+                            <p class="mb-3"><strong>Stock actual disponible:</strong> <span class="badge bg-secondary">{{ p.stock }}</span></p>
+                            <div class="mb-3">
+                                <label for="cantidad_{{ p.id }}" class="form-label fw-semibold">Cantidad a vender:</label>
+                                <input type="number" class="form-control" id="cantidad_{{ p.id }}" name="cantidad" min="1" max="{{ p.stock }}" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="btn-grad btn-grad-success"><i class="fa-solid fa-check me-1"></i>Confirmar Venta</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        <!-- Tarjetas de Estadísticas / Dashboard -->
+        <!-- Estilo moderno para las tarjetas del Dashboard -->
+        <div class="row mt-4 mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100 py-2 border-start border-primary border-4">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Productos</div>
+                                <div class="h5 mb-0 font-weight-bold text-dark">{{ stats.total_productos or 0 }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fa-solid fa-boxes-stacked fs-2 text-primary opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 mb-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100 py-2 border-start border-success border-4">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Ventas de Hoy</div>
+                                <div class="h5 mb-0 font-weight-bold text-dark">${{ "{:,.2f}".format(stats.ventas_dia or 0) }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fa-solid fa-dollar-sign fs-2 text-success opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 mb-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100 py-2 border-start border-info border-4">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Unidades en Stock</div>
+                                <div class="h5 mb-0 font-weight-bold text-dark">{{ stats.stock_total or 0 }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fa-solid fa-layer-group fs-2 text-info opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 mb-3">
+                <a href="{{ url_for('inicio', q='bajo') }}" class="text-decoration-none">
+                    <div class="card border-0 shadow-sm rounded-4 h-100 py-2 border-start border-warning border-4 hover-card bg-light">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col">
+                                    <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Stock Bajo (≤ 5)</div>
+                                    <div class="h5 mb-0 font-weight-bold text-dark">{{ stats.stock_bajo or 0 }}</div>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fa-solid fa-triangle-exclamation fs-2 text-warning opacity-50"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
     </div>
 
-    <!-- Script de Bootstrap 5 -->
+    <!-- Scripts de jQuery, Bootstrap 5 y DataTables -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+    <script>
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                window.location.reload();
+            }
+        });
+
+        $(document).ready(function () {
+            const selectPeriodo = document.getElementById('selectPeriodoReporte');
+            const btnPdf = document.getElementById('btnExportPdf');
+            const btnExcel = document.getElementById('btnExportExcel');
+            const pdfBaseUrl = "{{ url_for('exportar_pdf') }}";
+            const excelBaseUrl = "{{ url_for('exportar_excel') }}";
+
+            if (selectPeriodo && btnPdf && btnExcel) {
+                const actualizarUrlsReporte = function () {
+                    const periodo = encodeURIComponent(selectPeriodo.value || 'dia');
+                    btnPdf.href = pdfBaseUrl + '?periodo=' + periodo;
+                    btnExcel.href = excelBaseUrl + '?periodo=' + periodo;
+                };
+                selectPeriodo.addEventListener('change', actualizarUrlsReporte);
+                actualizarUrlsReporte();
+            }
+
+            $('#tabla-productos').DataTable({
+                pageLength: 10,
+                lengthMenu: [5, 10, 25, 50],
+                searching: false,
+                order: [[0, 'asc']],
+                columnDefs: [
+                    { orderable: false, targets: 5 }
+                ],
+                language: {
+                    processing: 'Procesando...',
+                    lengthMenu: 'Mostrar _MENU_ registros',
+                    zeroRecords: 'No se encontraron productos registrados.',
+                    emptyTable: 'No se encontraron productos registrados.',
+                    info: 'Mostrando _START_ a _END_ de _TOTAL_ registros',
+                    infoEmpty: 'Mostrando 0 a 0 de 0 registros',
+                    infoFiltered: '(filtrado de _MAX_ registros totales)',
+                    loadingRecords: 'Cargando...',
+                    paginate: {
+                        first: 'Primero',
+                        last: 'Último',
+                        next: 'Siguiente',
+                        previous: 'Anterior'
+                    },
+                    aria: {
+                        sortAscending: ': activar para ordenar la columna ascendentemente',
+                        sortDescending: ': activar para ordenar la columna descendentemente'
+                    }
+                }
+            });
+        });
+    </script>
 </body>
 </html>

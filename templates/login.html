@@ -4,9 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Iniciar Sesión - Inventario</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+    <link rel="alternate icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+
 </head>
 <body class="bg-light d-flex align-items-center vh-100">
 
@@ -14,11 +18,21 @@
         <div class="row justify-content-center">
             <div class="col-md-4">
                 
-                {% with messages = get_flashed_messages() %}
+                {% with messages = get_flashed_messages(with_categories=true) %}
                   {% if messages %}
-                    {% for message in messages %}
-                      <div class="alert alert-warning alert-dismissible fade show shadow-sm mb-3" role="alert">
-                        <i class="fa-solid fa-triangle-exclamation me-2"></i>{{ message }}
+                    {% for category, message in messages %}
+                      {% set alert_class = 'warning' if category in ('message', '') else category %}
+                      <div class="alert alert-{{ alert_class }} alert-dismissible fade show shadow-sm mb-3" role="alert">
+                        {% if alert_class == 'danger' %}
+                          <i class="fa-solid fa-circle-xmark me-2"></i>
+                        {% elif alert_class == 'info' %}
+                          <i class="fa-solid fa-circle-info me-2"></i>
+                        {% elif alert_class == 'success' %}
+                          <i class="fa-solid fa-circle-check me-2"></i>
+                        {% else %}
+                          <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                        {% endif %}
+                        {{ message }}
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                       </div>
                     {% endfor %}
@@ -37,18 +51,131 @@
                                 <input type="text" name="usuario" class="form-control" id="inputUser" placeholder="Usuario" required>
                                 <label for="inputUser"><i class="fa-solid fa-user me-2"></i>Usuario</label>
                             </div>
-                            <div class="form-floating mb-4">
-                                <input type="password" name="password" class="form-control" id="inputPassword" placeholder="Contraseña" required>
+                            <div class="form-floating mb-4 position-relative">
+                                <input type="password" name="password" class="form-control pe-5" id="inputPassword" placeholder="Contraseña" required>
                                 <label for="inputPassword"><i class="fa-solid fa-lock me-2"></i>Contraseña</label>
+                                <button type="button" id="togglePassword" class="btn btn-link position-absolute top-50 end-0 translate-middle-y text-secondary text-decoration-none me-1" aria-label="Mostrar contraseña" style="z-index: 5;">
+                                    <i class="fa-solid fa-eye" id="togglePasswordIcon"></i>
+                                </button>
                             </div>
-                            <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Ingresar</button>
+                            <button type="submit" class="btn-grad btn-grad-primary btn-sm">Ingresar</button>
                         </form>
+
+                        <hr class="my-3 text-muted">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#modalSoporte">
+                            <i class="fa-solid fa-headset me-1"></i>Soporte
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- Modal de Soporte -->
+    <div class="modal fade" id="modalSoporte" tabindex="-1" aria-labelledby="modalSoporteLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title" id="modalSoporteLabel">
+                        <i class="fa-solid fa-headset me-2"></i>Soporte Técnico
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <form id="formSoporte">
+                    <div class="modal-body text-start">
+                        <div id="soporteFeedback" class="alert d-none" role="alert"></div>
+                        <div class="mb-3">
+                            <label for="soporteLocal" class="form-label fw-semibold">Nombre del local</label>
+                            <input type="text" class="form-control" id="soporteLocal" name="nombre_local" placeholder="Ej. Sucursal Centro" required>
+                        </div>
+                        <div class="mb-2">
+                            <label for="soporteProblema" class="form-label fw-semibold">Describe el problema</label>
+                            <textarea class="form-control" id="soporteProblema" name="problema" rows="4" placeholder="Cuéntanos qué ocurrió..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" id="btnEnviarSoporte" class="btn-grad btn-grad-primary btn-sm">
+                            <i class="fa-solid fa-paper-plane me-1"></i>Enviar reporte
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('togglePassword').addEventListener('click', function () {
+            const input = document.getElementById('inputPassword');
+            const icon = document.getElementById('togglePasswordIcon');
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            icon.classList.toggle('fa-eye', !isPassword);
+            icon.classList.toggle('fa-eye-slash', isPassword);
+            this.setAttribute('aria-label', isPassword ? 'Ocultar contraseña' : 'Mostrar contraseña');
+        });
+
+        (function () {
+            const modalEl = document.getElementById('modalSoporte');
+            const form = document.getElementById('formSoporte');
+            const feedback = document.getElementById('soporteFeedback');
+            const btnEnviar = document.getElementById('btnEnviarSoporte');
+            const btnOriginalHtml = btnEnviar.innerHTML;
+
+            function mostrarMensaje(tipo, texto) {
+                feedback.className = 'alert alert-' + tipo;
+                feedback.textContent = texto;
+            }
+
+            modalEl.addEventListener('hidden.bs.modal', function () {
+                feedback.className = 'alert d-none';
+                feedback.textContent = '';
+            });
+
+            let enviandoSoporte = false;
+
+            form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                if (enviandoSoporte) {
+                    return;
+                }
+
+                const nombreLocal = document.getElementById('soporteLocal').value.trim();
+                const problema = document.getElementById('soporteProblema').value.trim();
+
+                if (!nombreLocal || !problema) {
+                    mostrarMensaje('warning', 'Por favor completa el nombre del local y la descripción del problema.');
+                    return;
+                }
+
+                enviandoSoporte = true;
+                btnEnviar.disabled = true;
+                btnEnviar.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Enviando...';
+                feedback.className = 'alert d-none';
+
+                try {
+                    const respuesta = await fetch("{{ url_for('enviar_soporte') }}", {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ nombre_local: nombreLocal, problema: problema })
+                    });
+                    const data = await respuesta.json().catch(() => ({}));
+                    if (respuesta.ok && data.ok) {
+                        mostrarMensaje('success', data.mensaje || 'Reporte enviado correctamente.');
+                        form.reset();
+                    } else {
+                        mostrarMensaje('danger', data.mensaje || 'No se pudo enviar el reporte.');
+                    }
+                } catch (err) {
+                    mostrarMensaje('danger', 'Error de conexión al enviar el reporte.');
+                } finally {
+                    enviandoSoporte = false;
+                    btnEnviar.disabled = false;
+                    btnEnviar.innerHTML = btnOriginalHtml;
+                }
+            });
+        })();
+    </script>
 </body>
 </html>

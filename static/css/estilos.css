@@ -1,5 +1,4 @@
 /* Estilos personalizados del Sistema de Inventario */
-
 :root {
     --primary-color: #0d6efd;
     --success-color: #198754;
@@ -12,7 +11,6 @@ body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
-/* Transiciones e interacciones en Cards */
 .card {
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -22,12 +20,10 @@ body {
     box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important;
 }
 
-/* Detalle visual de la barra de navegación */
 .navbar {
     border-bottom: 3px solid var(--primary-color);
 }
 
-/* Personalización de la Tabla */
 .table th {
     font-weight: 600;
     text-transform: uppercase;
@@ -43,7 +39,6 @@ body {
     background-color: #f1f5f9;
 }
 
-/* Botones y Badges */
 .btn-sm {
     border-radius: 0.375rem;
 }
@@ -51,4 +46,36 @@ body {
 .badge {
     font-weight: 500;
     padding: 0.45em 0.65em;
+}
+
+/* Botones con degradado */
+.btn-grad {
+    border: none;
+    color: white;
+    padding: 6px 16px;
+    cursor: pointer;
+    border-radius: 6px;
+    display: inline-block;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.btn-grad:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+    color: white;
+}
+
+.btn-grad-primary {
+    background-image: linear-gradient(to right, #007bff, #00c6ff);
+}
+
+.btn-grad-success {
+    background-image: linear-gradient(to right, #11998e, #38ef7d);
+}
+
+.btn-grad-danger {
+    background-image: linear-gradient(to right, #ff416c, #ff4b2b);
 }
